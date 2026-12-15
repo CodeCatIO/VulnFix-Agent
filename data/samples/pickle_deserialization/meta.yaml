@@ -1,0 +1,8 @@
+id: pickle_deserialization
+cwe: CWE-502
+category: 不安全反序列化
+expected_rule: B301
+source: 手工构造，参照 OWASP Top 10 (2021) A08 软件和数据完整性失效
+description: |
+  直接 pickle.loads 外部传入的字节流，攻击者构造恶意字节即可远程执行代码。
+  修复的关键是换成安全的序列化格式，同时保持返回值结构不变。

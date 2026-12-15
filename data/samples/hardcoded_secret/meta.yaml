@@ -1,0 +1,8 @@
+id: hardcoded_secret
+cwe: CWE-798
+category: 硬编码凭证
+expected_rule: B105
+source: 手工构造，参照 OWASP Top 10 (2021) A07 认证与授权失效
+description: |
+  数据库密码直接写在源码里，仓库一旦泄露或进入公开镜像凭证就等于公开。
+  修复的关键是改成从环境变量读取，同时保留原有变量名和调用方式。

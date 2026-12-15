@@ -1,0 +1,8 @@
+id: command_injection
+cwe: CWE-78
+category: 命令注入
+expected_rule: B605
+source: 手工构造，参照 OWASP Top 10 (2021) A03 注入类
+description: |
+  用字符串拼接调用 os.system，攻击者传入分号即可追加任意系统命令。
+  这类漏洞在运维脚本和内部工具里极其常见。

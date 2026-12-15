@@ -1,0 +1,8 @@
+id: weak_random
+cwe: CWE-330
+category: 不安全的随机数
+expected_rule: B311
+source: 手工构造，参照 OWASP Top 10 (2021) A02 加密机制失效
+description: |
+  用 random 模块生成会话令牌，伪随机种子可被推断，令牌会被预测。
+  修复方式是改用标准库 secrets 模块，同时保持返回长度和字符集不变。

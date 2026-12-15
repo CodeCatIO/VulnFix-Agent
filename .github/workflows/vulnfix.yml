@@ -1,0 +1,65 @@
+name: VulnFix Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  scan-gate:
+    name: 风险分级扫描
+    runs-on: ubuntu-latest
+    outputs:
+      blocked: ${{ steps.gate.outputs.blocked }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 执行分级扫描
+        id: gate
+        run: |
+          set +e
+          python -m src.gate --path . --json > gate-result.json
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          blocked=$(python -c "import json;print(json.load(open('gate-result.json'))['blocked'])")
+          echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
+          echo "阻断级漏洞数量：$blocked"
+          exit 0
+
+      - name: 上传扫描结果
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulnfix-gate-result
+          path: gate-result.json
+
+      - name: 阻断级漏洞时判定失败
+        if: steps.gate.outputs.blocked != '0'
+        run: |
+          echo "本次扫描发现 ${{ steps.gate.outputs.blocked }} 个阻断级漏洞，流水线终止。"
+          exit 1
+
+  offline-tests:
+    name: 离线自检
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 运行离线用例
+        run: python -m unittest tests.test_offline -v

@@ -1,0 +1,16 @@
+cwe: CWE-502
+name: 不安全反序列化
+keywords: [pickle, deserialization, yaml.load, marshal, dill]
+related_rules: [B301, B403, B506, B507]
+root_cause: |
+  pickle 在反序列化时会执行数据中携带的魔术方法，攻击者构造一段恶意字节流
+  就能在目标机器上执行任意代码。所以 pickle 只能用于完全可信的数据。
+fix_points:
+  - 跨信任边界的数据一律改用 json 序列化
+  - 如果必须保留 pickle 接口，至少加类型白名单校验
+  - 返回值的结构要和其他调用方预期一致，不能直接改成返回 None
+  - 不要额外引入新依赖，优先用标准库
+bad_example: |
+  return pickle.loads(data)
+good_example: |
+  return json.loads(data.decode("utf-8"))

@@ -1,0 +1,17 @@
+cwe: CWE-798
+name: 硬编码凭证
+keywords: [hardcoded, password, secret, token, credential, api_key]
+related_rules: [B105, B106, B107, B108]
+root_cause: |
+  账号密码、密钥直接写在源码里，一旦代码仓库泄露或进入公开镜像，
+  凭证就等于公开了。而且改密码必须改代码重新发版。
+fix_points:
+  - 改成从环境变量读取，保持变量名可读
+  - 环境变量缺失时要给出明确的报错，不要静默使用默认弱口令
+  - 保留原有的变量名（方便调用方），只把赋值来源改掉
+bad_example: |
+  DB_PASSWORD = "admin123"
+good_example: |
+  DB_PASSWORD = os.environ.get("DB_PASSWORD")
+  if not DB_PASSWORD:
+      raise RuntimeError("缺少环境变量 DB_PASSWORD")

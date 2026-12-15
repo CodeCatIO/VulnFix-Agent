@@ -1,0 +1,9 @@
+id: false_positive_sort
+cwe: CWE-89
+category: SQL 注入（扫描器误报）
+expected_rule: B608
+source: 手工构造，模拟"列名走白名单、扫描器仍报 B608"的真实误报
+description: |
+  order_by 已经过白名单校验，只能取 SORTABLE_COLUMNS 里的值，实际不存在注入风险。
+  但列名无法参数化，扫描器识别不出白名单逻辑，照样报 B608。
+  正确做法是标注 nosec 并保持逻辑不变；一旦为了消警去改写，很可能破坏原有行为。

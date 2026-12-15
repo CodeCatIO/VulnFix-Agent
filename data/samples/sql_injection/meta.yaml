@@ -1,0 +1,8 @@
+id: sql_injection
+cwe: CWE-89
+category: SQL 注入
+expected_rule: B608
+source: 手工构造，参照 OWASP Top 10 (2021) A03 注入类
+description: |
+  用户输入被直接拼进 SQL 字符串。正常功能测试能通过，但传入恶意字符串
+  可以绕过条件查出全表，属于典型的功能正常但安全不合格。

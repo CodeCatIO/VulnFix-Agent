@@ -1,0 +1,16 @@
+cwe: CWE-330
+name: 不安全的随机数
+keywords: [random, token, session, nonce, secret, predict]
+related_rules: [B311]
+root_cause: |
+  random 模块是伪随机，种子可被推断，用它生成会话 token、重置密码令牌
+  会被攻击者预测出来。它只适合做模拟、抽样，不适合做安全用途。
+fix_points:
+  - 安全场景一律改用 secrets 模块（标准库自带）
+  - 生成字符串令牌用 secrets.token_hex(n) 或 secrets.token_urlsafe(n)
+  - 生成随机整数用 secrets.randbelow(n)
+  - 保持返回长度和字符集与调用方预期一致
+bad_example: |
+  return "".join(random.choice("0123456789abcdef") for _ in range(32))
+good_example: |
+  return secrets.token_hex(16)

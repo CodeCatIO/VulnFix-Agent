@@ -1,0 +1,16 @@
+cwe: CWE-78
+name: 操作系统命令注入
+keywords: [command, injection, os.system, shell, popen, subprocess]
+related_rules: [B605, B602, B603, B604]
+root_cause: |
+  用字符串拼接把用户输入组合成 shell 命令，攻击者可以用 ;、&&、| 等符号
+  追加任意系统命令，直接拿到服务器执行权限。
+fix_points:
+  - 改用 subprocess.run 并以列表形式传参，shell=False
+  - 不要用 os.system、os.popen、shell=True
+  - 对输入做格式校验（如只允许字母数字和点号），校验失败抛出异常
+  - 保持函数签名、返回值类型和原有异常处理不变
+bad_example: |
+  os.system("ping " + host)
+good_example: |
+  subprocess.run(["ping", "-n", "1", host], shell=False, check=False)

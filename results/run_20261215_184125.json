@@ -1,0 +1,206 @@
+{
+  "run_at": "20261215_184125",
+  "model": "deepseek-chat",
+  "duration_s": 11.47,
+  "summary": {
+    "total": 5,
+    "fixed": 5,
+    "fix_rate": 1.0,
+    "rescan_clean": 5,
+    "rescan_rate": 1.0,
+    "tests_tested": 5,
+    "tests_passed": 5,
+    "tests_pass_rate": 1.0,
+    "avg_rounds": 1.0,
+    "avg_duration_s": 1.71,
+    "by_category": {
+      "命令注入": {
+        "total": 1,
+        "fixed": 1
+      },
+      "硬编码凭证": {
+        "total": 1,
+        "fixed": 1
+      },
+      "不安全反序列化": {
+        "total": 1,
+        "fixed": 1
+      },
+      "SQL 注入": {
+        "total": 1,
+        "fixed": 1
+      },
+      "不安全的随机数": {
+        "total": 1,
+        "fixed": 1
+      }
+    }
+  },
+  "results": [
+    {
+      "sample_id": "command_injection",
+      "sample_category": "命令注入",
+      "finding": {
+        "rule_id": "B605",
+        "cwe": "CWE-78",
+        "severity": "HIGH",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\command_injection\\vulnerable.py",
+        "line": 6,
+        "message": "Starting a process with a shell, possible injection detected, security issue.",
+        "snippet": "    \"\"\"ping 一下目标主机，返回进程退出码。\"\"\"\n    return os.system(\"ping -n 1 \" + host)"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.84,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "使用 os.system 拼接用户输入 host 构造 shell 命令，导致命令注入。 | 改用 subprocess.run 以列表形式传参并设置 shell=False，同时校验 host 仅允许字母数字和点号，校验失败抛出 ValueError。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,9 @@\n-import os\n+import re\n+import subprocess\n \n \n def ping_host(host: str) -> int:\n     \"\"\"ping 一下目标主机，返回进程退出码。\"\"\"\n-    return os.system(\"ping -n 1 \" + host)\n+    if not re.fullmatch(r\"[A-Za-z0-9.]+\", host):\n+        raise ValueError(\"invalid host\")\n+    return subprocess.run([\"ping\", \"-n\", \"1\", host], shell=False, check=False).returncode",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.8432178497314453
+        }
+      ]
+    },
+    {
+      "sample_id": "hardcoded_secret",
+      "sample_category": "硬编码凭证",
+      "finding": {
+        "rule_id": "B105",
+        "cwe": "CWE-259",
+        "severity": "LOW",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\hardcoded_secret\\vulnerable.py",
+        "line": 1,
+        "message": "Possible hardcoded password: 'P@ssw0rd2024'",
+        "snippet": "DB_PASSWORD = \"P@ssw0rd2024\"\n\n"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.94,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "数据库密码以明文硬编码在源码中，导致凭证泄露风险。 | 将 DB_PASSWORD 改为从环境变量读取，并在缺失时抛出明确异常，保持变量名和函数行为不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,10 @@\n-DB_PASSWORD = \"P@ssw0rd2024\"\n+import os\n+\n+DB_PASSWORD = os.environ.get(\"DB_PASSWORD\")\n+if not DB_PASSWORD:\n+    raise RuntimeError(\"缺少环境变量 DB_PASSWORD\")\n \n \n def auth_header() -> dict:\n     \"\"\"构造调用内部服务时使用的鉴权头。\"\"\"\n-    return {\"Authorization\": f\"Bearer {DB_PASSWORD}\"}\n+    return {\"Authorization\": f\"Bearer {DB_PASSWORD}\"}",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.9431672096252441
+        }
+      ]
+    },
+    {
+      "sample_id": "pickle_deserialization",
+      "sample_category": "不安全反序列化",
+      "finding": {
+        "rule_id": "B301",
+        "cwe": "CWE-502",
+        "severity": "MEDIUM",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\pickle_deserialization\\vulnerable.py",
+        "line": 6,
+        "message": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.",
+        "snippet": "    \"\"\"从原始字节里恢复会话数据。\"\"\"\n    return pickle.loads(raw)"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.51,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "pickle.loads 反序列化不可信字节流时会执行数据中携带的魔术方法，导致任意代码执行。 | 改用标准库 json 进行反序列化，将字节流按 UTF-8 解码后解析为 dict，保持函数签名与返回类型不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,6 @@\n-import pickle\n+import json\n \n \n def load_session(raw: bytes) -> dict:\n     \"\"\"从原始字节里恢复会话数据。\"\"\"\n-    return pickle.loads(raw)\n+    return json.loads(raw.decode(\"utf-8\"))",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.505558967590332
+        }
+      ]
+    },
+    {
+      "sample_id": "sql_injection",
+      "sample_category": "SQL 注入",
+      "finding": {
+        "rule_id": "B608",
+        "cwe": "CWE-89",
+        "severity": "MEDIUM",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\sql_injection\\vulnerable.py",
+        "line": 7,
+        "message": "Possible SQL injection vector through string-based query construction.",
+        "snippet": "    cur = conn.cursor()\n    cur.execute(\"SELECT id, name, role FROM users WHERE name = '%s'\" % username)\n    return cur.fetchall()"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.68,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "使用字符串格式化将用户输入直接拼接到 SQL 语句中，导致 SQL 注入。 | 改用参数化查询，使用 ? 占位符并将 username 作为参数元组传入 execute 方法。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -4,5 +4,5 @@\n def find_user(conn: sqlite3.Connection, username: str):\n     \"\"\"按用户名查询用户记录。\"\"\"\n     cur = conn.cursor()\n-    cur.execute(\"SELECT id, name, role FROM users WHERE name = '%s'\" % username)\n-    return cur.fetchall()\n+    cur.execute(\"SELECT id, name, role FROM users WHERE name = ?\", (username,))\n+    return cur.fetchall()",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.6787354946136475
+        }
+      ]
+    },
+    {
+      "sample_id": "weak_random",
+      "sample_category": "不安全的随机数",
+      "finding": {
+        "rule_id": "B311",
+        "cwe": "CWE-330",
+        "severity": "LOW",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\weak_random\\vulnerable.py",
+        "line": 6,
+        "message": "Standard pseudo-random generators are not suitable for security/cryptographic purposes.",
+        "snippet": "    \"\"\"生成会话令牌。\"\"\"\n    return \"\".join(random.choice(\"0123456789abcdef\") for _ in range(length))"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.57,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "使用非密码学安全的 random 模块生成会话令牌，其伪随机序列可被预测。 | 改用标准库 secrets 模块的 secrets.choice 生成相同字符集和长度的令牌，保持函数签名与返回值不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,6 @@\n-import random\n+import secrets\n \n \n def generate_token(length: int = 32) -> str:\n     \"\"\"生成会话令牌。\"\"\"\n-    return \"\".join(random.choice(\"0123456789abcdef\") for _ in range(length))\n+    return \"\".join(secrets.choice(\"0123456789abcdef\") for _ in range(length))",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.5694880485534668
+        }
+      ]
+    }
+  ]
+}

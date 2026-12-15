@@ -1,0 +1,16 @@
+cwe: CWE-89
+name: SQL 注入
+keywords: [sql, injection, execute, query, select, insert, where]
+related_rules: [B608, B610, B611]
+root_cause: |
+  把外部输入直接拼进 SQL 字符串，攻击者可以闭合引号后追加任意 SQL 片段，
+  实现绕过登录、拖库、删表等操作。
+fix_points:
+  - 使用参数化查询，变量通过占位符传入，绝不拼接
+  - sqlite3 用 ? 占位符，MySQL 驱动用 %s 占位符，参数以元组或字典传入
+  - 表名、列名等无法参数化的部分，必须用白名单校验
+  - 保持原有函数签名和返回值不变，不要删除异常处理
+bad_example: |
+  cur.execute("SELECT * FROM users WHERE name = '%s'" % username)
+good_example: |
+  cur.execute("SELECT * FROM users WHERE name = ?", (username,))

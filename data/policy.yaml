@@ -1,0 +1,25 @@
+# 风险修复分级模板
+# 按严重级别决定流水线里的动作，避免所有告警一刀切阻断构建，
+# 也避免高危漏洞被淹没在噪声里。
+
+default_action: report
+
+levels:
+  HIGH:
+    action: block
+    description: 高危漏洞，阻断合并，必须人工确认或 Agent 修复后重新扫描
+  MEDIUM:
+    action: report
+    description: 中危漏洞，不阻断，进报告由研发排期
+  LOW:
+    action: ignore
+    description: 低危告警，仅记录，不进入修复队列
+
+# 特定规则可以覆盖级别默认动作
+overrides:
+  B105:
+    action: block
+    description: 硬编码密码无论级别一律阻断
+  B311:
+    action: report
+    description: 伪随机数用于安全场景才需要处理，先报告不阻断

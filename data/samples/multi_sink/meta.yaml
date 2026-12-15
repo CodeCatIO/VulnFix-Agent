@@ -1,0 +1,9 @@
+id: multi_sink
+cwe: CWE-89
+category: SQL 注入（多漏洞叠加）
+expected_rule: B608
+source: 手工构造，模拟一个函数里同时存在查询和系统调用
+description: |
+  同一个函数里既有 SQL 拼接，也有 os.system 拼接，属于典型的"顺手改出问题"场景。
+  评测只要求修掉目标漏洞，额外改动越多，越容易破坏原行为。
+  这类样本考的是边界感：该改的改，不该动的别动。

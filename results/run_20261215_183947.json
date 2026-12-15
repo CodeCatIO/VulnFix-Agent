@@ -1,0 +1,58 @@
+{
+  "run_at": "20261215_183947",
+  "model": "deepseek-chat",
+  "duration_s": 1.97,
+  "summary": {
+    "total": 1,
+    "fixed": 1,
+    "fix_rate": 1.0,
+    "rescan_clean": 1,
+    "rescan_rate": 1.0,
+    "tests_tested": 1,
+    "tests_passed": 1,
+    "tests_pass_rate": 1.0,
+    "avg_rounds": 1.0,
+    "avg_duration_s": 1.52,
+    "by_category": {
+      "SQL 注入": {
+        "total": 1,
+        "fixed": 1
+      }
+    }
+  },
+  "results": [
+    {
+      "sample_id": "sql_injection",
+      "sample_category": "SQL 注入",
+      "finding": {
+        "rule_id": "B608",
+        "cwe": "CWE-89",
+        "severity": "MEDIUM",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\sql_injection\\vulnerable.py",
+        "line": 7,
+        "message": "Possible SQL injection vector through string-based query construction.",
+        "snippet": "    cur = conn.cursor()\n    cur.execute(\"SELECT id, name, role FROM users WHERE name = '%s'\" % username)\n    return cur.fetchall()"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.52,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "使用字符串格式化将用户输入直接拼接到 SQL 语句中，导致 SQL 注入。 | 改用参数化查询，使用 ? 占位符并将 username 作为参数元组传入 execute 方法。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -4,5 +4,5 @@\n def find_user(conn: sqlite3.Connection, username: str):\n     \"\"\"按用户名查询用户记录。\"\"\"\n     cur = conn.cursor()\n-    cur.execute(\"SELECT id, name, role FROM users WHERE name = '%s'\" % username)\n-    return cur.fetchall()\n+    cur.execute(\"SELECT id, name, role FROM users WHERE name = ?\", (username,))\n+    return cur.fetchall()",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.5159366130828857
+        }
+      ]
+    }
+  ]
+}

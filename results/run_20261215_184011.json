@@ -1,0 +1,156 @@
+{
+  "run_at": "20261215_184011",
+  "model": "deepseek-chat",
+  "duration_s": 11.08,
+  "summary": {
+    "total": 3,
+    "fixed": 2,
+    "fix_rate": 0.6667,
+    "rescan_clean": 2,
+    "rescan_rate": 0.6667,
+    "tests_tested": 3,
+    "tests_passed": 3,
+    "tests_pass_rate": 1.0,
+    "avg_rounds": 1.67,
+    "avg_duration_s": 2.91,
+    "by_category": {
+      "命令注入": {
+        "total": 1,
+        "fixed": 0
+      },
+      "不安全反序列化": {
+        "total": 1,
+        "fixed": 1
+      },
+      "SQL 注入": {
+        "total": 1,
+        "fixed": 1
+      }
+    }
+  },
+  "results": [
+    {
+      "sample_id": "command_injection",
+      "sample_category": "命令注入",
+      "finding": {
+        "rule_id": "B605",
+        "cwe": "CWE-78",
+        "severity": "HIGH",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\command_injection\\vulnerable.py",
+        "line": 6,
+        "message": "Starting a process with a shell, possible injection detected, security issue.",
+        "snippet": "    \"\"\"ping 一下目标主机，返回进程退出码。\"\"\"\n    return os.system(\"ping -n 1 \" + host)"
+      },
+      "fixed": false,
+      "closed_by": "none",
+      "rounds": 3,
+      "rescan_clean": false,
+      "tests_passed": true,
+      "duration_s": 5.22,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "使用 os.system 拼接用户输入 host 构造 shell 命令，攻击者可通过 ;、&&、| 等注入任意命令。 | 改用 subprocess.run 以列表形式传参并设置 shell=False，避免 shell 解析；同时保持函数签名和返回退出码的行为不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,6 @@\n-import os\n+import subprocess\n \n \n def ping_host(host: str) -> int:\n     \"\"\"ping 一下目标主机，返回进程退出码。\"\"\"\n-    return os.system(\"ping -n 1 \" + host)\n+    return subprocess.run([\"ping\", \"-n\", \"1\", host], shell=False, check=False).returncode",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": false,
+          "tests_passed": true,
+          "model_self_check": false,
+          "error": "复扫仍然报告 CWE-78（B605），说明漏洞没修掉。",
+          "duration_s": 1.6195340156555176
+        },
+        {
+          "round": 2,
+          "reasoning": "原代码使用 os.system 拼接用户输入 host 构造 shell 命令，攻击者可通过 ;、&&、| 等注入任意命令。 | 改用 subprocess.run 以列表形式传参并设置 shell=False，避免 shell 解析；同时保持函数签名和返回退出码的行为不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,6 @@\n-import os\n+import subprocess\n \n \n def ping_host(host: str) -> int:\n     \"\"\"ping 一下目标主机，返回进程退出码。\"\"\"\n-    return os.system(\"ping -n 1 \" + host)\n+    return subprocess.run([\"ping\", \"-n\", \"1\", host], shell=False, check=False).returncode",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": false,
+          "tests_passed": true,
+          "model_self_check": false,
+          "error": "复扫仍然报告 CWE-78（B605），说明漏洞没修掉。",
+          "duration_s": 1.7035694122314453
+        },
+        {
+          "round": 3,
+          "reasoning": "用户输入 host 未经校验直接作为 ping 命令参数，虽然使用了列表形式，但未对输入做格式校验，攻击者可能通过特殊字符或选项注入影响命令执行。 | 在调用 subprocess.run 前对 host 进行严格格式校验（仅允许字母、数字、点号和连字符），校验失败抛出 ValueError，保持函数签名和返回值不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,9 @@\n-import os\n+import re\n+import subprocess\n \n \n def ping_host(host: str) -> int:\n     \"\"\"ping 一下目标主机，返回进程退出码。\"\"\"\n-    return os.system(\"ping -n 1 \" + host)\n+    if not re.fullmatch(r\"[A-Za-z0-9.-]+\", host):\n+        raise ValueError(\"invalid host\")\n+    return subprocess.run([\"ping\", \"-n\", \"1\", host], shell=False, check=False).returncode",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": false,
+          "tests_passed": true,
+          "model_self_check": false,
+          "error": "复扫仍然报告 CWE-78（B605），说明漏洞没修掉。",
+          "duration_s": 1.9013638496398926
+        }
+      ]
+    },
+    {
+      "sample_id": "pickle_deserialization",
+      "sample_category": "不安全反序列化",
+      "finding": {
+        "rule_id": "B301",
+        "cwe": "CWE-502",
+        "severity": "MEDIUM",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\pickle_deserialization\\vulnerable.py",
+        "line": 6,
+        "message": "Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.",
+        "snippet": "    \"\"\"从原始字节里恢复会话数据。\"\"\"\n    return pickle.loads(raw)"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.96,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "pickle.loads 反序列化不可信字节流时会执行攻击者构造的魔术方法，导致任意代码执行。 | 将反序列化方式改为标准库 json，对输入字节按 UTF-8 解码后解析，保持函数签名与返回 dict 的行为不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -1,6 +1,6 @@\n-import pickle\n+import json\n \n \n def load_session(raw: bytes) -> dict:\n     \"\"\"从原始字节里恢复会话数据。\"\"\"\n-    return pickle.loads(raw)\n+    return json.loads(raw.decode(\"utf-8\"))",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.9648687839508057
+        }
+      ]
+    },
+    {
+      "sample_id": "sql_injection",
+      "sample_category": "SQL 注入",
+      "finding": {
+        "rule_id": "B608",
+        "cwe": "CWE-89",
+        "severity": "MEDIUM",
+        "file": "D:\\01_Work\\Projects\\01_Portfolio\\VulnFix-Agent\\data\\samples\\sql_injection\\vulnerable.py",
+        "line": 7,
+        "message": "Possible SQL injection vector through string-based query construction.",
+        "snippet": "    cur = conn.cursor()\n    cur.execute(\"SELECT id, name, role FROM users WHERE name = '%s'\" % username)\n    return cur.fetchall()"
+      },
+      "fixed": true,
+      "closed_by": "复扫+单测",
+      "rounds": 1,
+      "rescan_clean": true,
+      "tests_passed": true,
+      "duration_s": 1.54,
+      "attempts": [
+        {
+          "round": 1,
+          "reasoning": "使用字符串格式化将用户输入直接拼接到 SQL 语句中，导致 SQL 注入。 | 改用参数化查询，使用 sqlite3 的 ? 占位符并将 username 作为参数元组传入，保持函数签名和返回值不变。",
+          "diff": "--- a/vulnerable.py\n+++ b/vulnerable.py\n@@ -4,5 +4,5 @@\n def find_user(conn: sqlite3.Connection, username: str):\n     \"\"\"按用户名查询用户记录。\"\"\"\n     cur = conn.cursor()\n-    cur.execute(\"SELECT id, name, role FROM users WHERE name = '%s'\" % username)\n-    return cur.fetchall()\n+    cur.execute(\"SELECT id, name, role FROM users WHERE name = ?\", (username,))\n+    return cur.fetchall()",
+          "applied": true,
+          "syntax_ok": true,
+          "rescan_clean": true,
+          "tests_passed": true,
+          "model_self_check": true,
+          "error": "",
+          "duration_s": 1.5377495288848877
+        }
+      ]
+    }
+  ]
+}

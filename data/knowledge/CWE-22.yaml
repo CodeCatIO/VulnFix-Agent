@@ -1,0 +1,20 @@
+cwe: CWE-22
+name: 路径穿越
+keywords: [path, traversal, open, join, file, directory]
+related_rules: [B108]
+root_cause: |
+  用外部可控的文件名直接拼接路径，攻击者传入 ../../etc/passwd 这样的值
+  就能跳出预期目录，读取或覆盖任意文件。
+fix_points:
+  - 拼接后取 realpath，再校验结果是否仍在允许的根目录内
+  - 校验失败抛出 ValueError，不要静默返回 None
+  - 也可以先 os.path.basename 去掉目录部分，但根目录校验才是根本
+  - 保持函数签名和正常情况下的返回值不变
+bad_example: |
+  return open(os.path.join(BASE_DIR, filename)).read()
+good_example: |
+  path = os.path.realpath(os.path.join(BASE_DIR, filename))
+  if not path.startswith(os.path.realpath(BASE_DIR) + os.sep):
+      raise ValueError("非法的文件路径")
+  with open(path, encoding="utf-8") as fh:
+      return fh.read()
